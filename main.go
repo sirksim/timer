@@ -7,30 +7,31 @@ import (
 
 func main() {
 	const sets = 5
-	const workInterval = 10 * time.Second
-	const restPeriod = 30
-
-	ticker := time.NewTicker(1 * time.Second)
-	done := make(chan bool)
-
-	go func() {
-		for i := range uint(sets) {
-			fmt.Printf("Sets %d out of %d\n", i+1, sets)
-			startTime := time.Now()
-			for {
-				select {
-				case <-done:
-					return
-				case tick := <-ticker.C:
-					duration := tick.Sub(startTime)
-					if duration == workInterval {
-						// ticker.Stop()
-						break
-					}
-					fmt.Printf("\rEllapsed Time: %s", duration.Round(time.Second).String())
-				}
+	const workInterval = 3 * time.Second
+	const restPeriod = 30 * time.Second
+	for i := 1; i <= sets; i++ {
+		ticker := time.NewTicker(1 * time.Second)
+		fmt.Printf("Set %d out of %d\n", i, sets)
+		workTime := time.Now()
+		for tick := range ticker.C {
+			ellapsedTime := tick.Sub(workTime).Round(time.Second)
+			fmt.Printf("\r%s", ellapsedTime)
+			if ellapsedTime >= workInterval {
+				fmt.Println()
+				ticker.Stop()
+				break
 			}
 		}
-	}()
-	select {}
+		resTime := time.Now()
+		ticker = time.NewTicker(1 * time.Second)
+		for tick := range ticker.C {
+			ellapsedTime := tick.Sub(resTime).Round(time.Second)
+			fmt.Printf("\r%s", ellapsedTime)
+			if ellapsedTime >= restPeriod {
+				fmt.Println()
+				ticker.Stop()
+				break
+			}
+		}
+	}
 }
